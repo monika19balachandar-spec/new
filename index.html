@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskly</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #0f172a, #020617);
+        }
+
+        /* REAL GLASS */
+        .glass {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.4s ease forwards;
+        }
+        .fade-out {
+            animation: fadeOut 0.3s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from {opacity:0; transform:translateY(15px);}
+            to {opacity:1; transform:translateY(0);}
+        }
+
+        @keyframes fadeOut {
+            from {opacity:1;}
+            to {opacity:0; transform:scale(0.9);}
+        }
+    </style>
+</head>
+
+<body class="flex justify-center items-center min-h-screen text-white">
+
+<button onclick="logout()" class="absolute top-4 right-4 text-sm text-red-400 hover:text-red-300 transition">
+    Logout
+</button>
+
+<div class="w-[420px] glass rounded-3xl p-6">
+
+    <h2 class="text-sm text-gray-400 tracking-widest uppercase">✨ Taskly</h2>
+    <h1 class="text-3xl mb-4 font-semibold">
+        Make today <span class="text-cyan-400">count.</span>
+    </h1>
+
+    <div class="flex justify-between items-center mb-5">
+        <div class="flex gap-3">
+            <div class="glass p-3 rounded-xl text-center w-20">
+                <p id="total" class="text-xl font-bold">0</p>
+                <span class="text-xs text-gray-400">Total</span>
+            </div>
+            <div class="glass p-3 rounded-xl text-center w-20">
+                <p id="done" class="text-xl font-bold">0</p>
+                <span class="text-xs text-gray-400">Done</span>
+            </div>
+        </div>
+
+        <div class="relative">
+            <svg class="w-20 h-20 rotate-[-90deg]">
+                <circle cx="40" cy="40" r="30" stroke="rgba(255,255,255,0.1)" stroke-width="6" fill="none"/>
+                <circle id="circle"
+                    cx="40" cy="40" r="30"
+                    stroke="cyan" stroke-width="6"
+                    fill="none"
+                    stroke-dasharray="188"
+                    stroke-dashoffset="188"
+                    stroke-linecap="round"
+                    class="transition-all duration-700 ease-in-out"/>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center text-sm font-semibold">
+                <span id="percentText">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex mb-4">
+        <input id="taskInput"
+            class="flex-1 p-3 rounded-xl bg-transparent border border-gray-600 focus:ring-2 focus:ring-cyan-400 outline-none transition"
+            placeholder="What needs to be done?">
+        <button onclick="addTask()"
+            class="ml-2 px-5 rounded-xl bg-cyan-400 text-black font-bold hover:scale-105 active:scale-95 transition">
+            +
+        </button>
+    </div>
+
+    <div class="flex gap-2 mb-4 overflow-x-auto pb-2">
+        <button onclick="setFilter('all', this)" class="filter-btn glass px-3 py-1 rounded-lg text-xs bg-cyan-400 text-black">All</button>
+        <button onclick="setFilter('home', this)" class="filter-btn glass px-3 py-1 rounded-lg text-xs">🏠 Home</button>
+        <button onclick="setFilter('health', this)" class="filter-btn glass px-3 py-1 rounded-lg text-xs">💪 Health</button>
+        <button onclick="setFilter('work', this)" class="filter-btn glass px-3 py-1 rounded-lg text-xs">💼 Work</button>
+    </div>
+
+    <ul id="list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></ul>
+
+</div>
+
+<script>
+    // Auth Check
+    if(!localStorage.getItem("user")){
+        window.location.href = "login.html";
+    }
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    let filter = "all";
+
+    function save(){
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function addTask(){
+        let input = document.getElementById("taskInput");
+        if(input.value.trim()==="") return;
+
+        tasks.push({
+            text: input.value,
+            done: false,
+            category: randomCat()
+        });
+
+        input.value="";
+        save();
+        render();
+    }
+
+    function randomCat(){
+        let arr=["home","health","work"];
+        return arr[Math.floor(Math.random()*arr.length)];
+    }
+
+    function render(){
+        let list = document.getElementById("list");
+        list.innerHTML = "";
+
+        // Important: Filter the tasks while keeping track of their real index
+        tasks.forEach((t, i) => {
+            if(filter !== "all" && t.category !== filter) return;
+
+            let li = document.createElement("li");
+            li.className = "glass p-3 rounded-xl flex justify-between items-center fade-in transition hover:scale-[1.02]";
+
+            li.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <button onclick="toggle(${i})"
+                        class="w-6 h-6 rounded-full border border-gray-500 flex items-center justify-center transition-all ${t.done ? 'bg-cyan-400 border-cyan-400 text-black' : ''}">
+                        ${t.done ? '✔' : ''}
+                    </button>
+                    <span class="${t.done ? 'line-through opacity-40' : ''}">
+                        ${t.text}
+                    </span>
+                </div>
+                <button onclick="removeTask(${i}, this)" class="text-gray-500 hover:text-red-400 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            `;
+            list.appendChild(li);
+        });
+
+        update();
+    }
+
+    function toggle(i){
+        tasks[i].done = !tasks[i].done;
+        save();
+        render();
+    }
+
+    function removeTask(i, btn){
+        let li = btn.closest("li");
+        li.classList.add("fade-out");
+
+        setTimeout(() => {
+            tasks.splice(i, 1);
+            save();
+            render();
+        }, 300);
+    }
+
+    function update(){
+        let total = tasks.length;
+        let done = tasks.filter(t => t.done).length;
+
+        document.getElementById("total").innerText = total;
+        document.getElementById("done").innerText = done;
+
+        let percent = total === 0 ? 0 : Math.round((done / total) * 100);
+        document.getElementById("percentText").innerText = percent + "%";
+
+        let offset = 188 - (188 * percent / 100);
+        document.getElementById("circle").style.strokeDashoffset = offset;
+    }
+
+    function setFilter(f, el){
+        filter = f;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+            b.classList.remove("bg-cyan-400", "text-black");
+        });
+        el.classList.add("bg-cyan-400", "text-black");
+        render();
+    }
+
+    function logout(){
+        localStorage.removeItem("user");
+        window.location.href = "login.html";
+    }
+
+    // Initial Render
+    render();
+
+    // Allow "Enter" key to add task
+    document.getElementById("taskInput").addEventListener("keypress", (e) => {
+        if (e.key === "Enter") addTask();
+    });
+</script>
+
+</body>
+</html>

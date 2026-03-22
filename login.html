@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskly - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #0f172a, #020617);
+        }
+        .glass {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+    </style>
+</head>
+<body class="flex justify-center items-center min-h-screen text-white">
+
+    <div class="w-[380px] glass rounded-3xl p-8 text-center">
+        <h2 class="text-cyan-400 text-xs tracking-widest uppercase mb-2">Welcome to</h2>
+        <h1 class="text-4xl font-bold mb-8">Taskly</h1>
+        
+        <form id="loginForm" class="space-y-4">
+            <input type="text" id="username" placeholder="Username" required
+                class="w-full p-3 rounded-xl bg-transparent border border-gray-600 focus:ring-2 focus:ring-cyan-400 outline-none transition">
+            
+            <input type="password" id="password" placeholder="Password" required
+                class="w-full p-3 rounded-xl bg-transparent border border-gray-600 focus:ring-2 focus:ring-cyan-400 outline-none transition">
+            
+            <button type="submit" 
+                class="w-full py-3 rounded-xl bg-cyan-400 text-black font-bold hover:scale-105 active:scale-95 transition mt-4">
+                Login
+            </button>
+        </form>
+        
+        <p class="text-gray-500 text-xs mt-6">Secure Access to Your Productivity</p>
+    </div>
+
+    <script>
+        // If already logged in, go straight to tasks
+        if(localStorage.getItem("user")){
+            window.location.href = "index.html";
+        }
+
+        document.getElementById("loginForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            
+            // In a real app, you'd verify credentials here. 
+            // For now, we just set the "user" session:
+            const username = document.getElementById("username").value;
+            localStorage.setItem("user", username);
+            
+            // Redirect to your main list page
+            window.location.href = "index.html";
+        });
+    </script>
+</body>
+</html>
